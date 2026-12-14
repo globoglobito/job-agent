@@ -8,7 +8,8 @@ logger = logging.getLogger(__name__)
 
 HARD_REJECT_TERMS = (
     "quota", "sales", "business development", "account executive", "insurance",
-    "consulting", "banking", "pharma", "player-coach", "hands-on coding"
+    "consulting", "consultancy", "consultant", "banking", "financial services",
+    "investment bank", "pharma", "player-coach", "hands-on coding"
 )
 
 
