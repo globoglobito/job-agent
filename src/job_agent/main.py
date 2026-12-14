@@ -43,6 +43,27 @@ async def ingest(db: Database, urls_csv: str) -> int:
         except Exception as exc:
             logger.exception("Ashby watchlist failed for %s: %s", organization, exc)
 
+    watchlist = ingestor.ingest_company_watchlist(Path(urls_csv).parent / "company-watchlist.csv")
+    for company in watchlist:
+        ats = (company.get("ats") or "").strip().lower()
+        slug = (company.get("slug") or "").strip()
+        try:
+            if ats == "greenhouse":
+                jobs = await ingestor.greenhouse(slug)
+            elif ats == "lever":
+                jobs = await ingestor.lever(slug)
+            elif ats == "ashby":
+                jobs = await ingestor.ashby(slug)
+            else:
+                continue
+            for job in jobs:
+                if isinstance(job, dict):
+                    job["company"] = company["company"]
+                    job["source"] = ats
+            total += ingestor.save_jobs(jobs)
+        except Exception as exc:
+            logger.exception("Company watchlist failed for %s: %s", company["company"], exc)
+
     return total
 
 
