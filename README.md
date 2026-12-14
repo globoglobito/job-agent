@@ -65,6 +65,12 @@ $env:ASHBY_ORGS="acme,example"
 
 Greenhouse, Lever, and Ashby API ingestion is implemented. Scrapling and Playwright hooks are deliberately isolated for per-site parser implementations. The Scrapling implementation stub is in `src/job_agent/ingestor.py`; add site selectors only for InfoJobs/Tecnoempleo and retain error isolation.
 
+## Company watchlist and culture review
+
+Edit `data/company-watchlist.csv` to control targets. It includes Databricks, Grafana Labs, Elastic, MongoDB, Confluent, GitLab, and other remote-friendly technology companies. The excluded companies—Telefónica, Indra, IBM, Iberdrola, and Airbus—are intentionally omitted.
+
+The `culture_review` column is a manual review checkpoint, not an automated verdict. Before applying, review current employee comments on Glassdoor and ideally several former and current employees. A role is not approved solely because the company has awards or a good average rating.
+
 ## Kubernetes
 
 Find the WSL2 gateway and update `hostAliases.ip` in `k8s/cronjob.yaml` if `172.17.0.1` is not reachable:
