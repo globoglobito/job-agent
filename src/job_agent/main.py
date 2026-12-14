@@ -14,6 +14,14 @@ logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"), format="%(asctime)s %(
 logger = logging.getLogger(__name__)
 
 
+def is_target_scope(job: dict) -> bool:
+    title = str(job.get("title") or "").lower()
+    location = str(job.get("location") or "").lower()
+    leadership = any(term in title for term in ("head of", "director", "lead", "manager", "vp", "chief"))
+    target_location = any(term in location for term in ("madrid", "spain", "remote", "europe", "emea"))
+    return leadership and (target_location or not location.strip())
+
+
 def split_watchlist(value: str | None) -> list[str]:
     return [item.strip() for item in (value or "").split(",") if item.strip()]
 
@@ -60,7 +68,7 @@ async def ingest(db: Database, urls_csv: str) -> int:
                 if isinstance(job, dict):
                     job["company"] = company["company"]
                     job["source"] = ats
-            total += ingestor.save_jobs(jobs)
+            total += ingestor.save_jobs([job for job in jobs if is_target_scope(job)])
         except Exception as exc:
             logger.exception("Company watchlist failed for %s: %s", company["company"], exc)
 
@@ -99,6 +107,9 @@ def run_once(db_path: str, urls_csv: str, cv_path: str, output_dir: str,
     for row in unscored:
         job = dict(row)
         try:
+            if not is_target_scope(job):
+                db.save_score(job["id"], -10, "Outside target scope: title/location not Madrid, Remote, Spain, Europe or EMEA leadership scope")
+                continue
             score, rationale = scorer.score(job)
             db.save_score(job["id"], score, rationale)
             if score > 7:
@@ -118,7 +129,7 @@ def cli() -> None:
     parser = argparse.ArgumentParser(description="Daily management job ingestion and scoring pipeline")
     parser.add_argument("--db", default=os.getenv("JOB_DB_PATH", "/data/jobs.db"))
     parser.add_argument("--urls", default=os.getenv("URLS_CSV_PATH", "/app/data/urls.csv"))
-    parser.add_argument("--cv", default=os.getenv("PROFILE_PATH", "/app/data/Bruno_Cervantes_CV.pdf"))
+    parser.add_argument("--cv", default=os.getenv("PROFILE_PATH", "/app/data/profile.md"))
     parser.add_argument("--output", default=os.getenv("OUTPUT_DIR", "/output"))
     parser.add_argument("--ollama-host", default=os.getenv("OLLAMA_HOST", "http://host.docker.internal:11434"))
     parser.add_argument("--ollama-model", default=os.getenv("OLLAMA_MODEL", "qwen2.5:14b"))
