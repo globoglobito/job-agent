@@ -9,7 +9,11 @@ logger = logging.getLogger(__name__)
 HARD_REJECT_TERMS = (
     "quota", "sales", "business development", "account executive", "insurance",
     "consulting", "consultancy", "consultant", "banking", "financial services",
-    "investment bank", "pharma", "player-coach", "hands-on coding"
+    "investment bank", "player-coach", "hands-on coding"
+)
+
+EXCLUDED_EMPLOYERS = (
+    "telefónica", "telefonica", "indra", "ibm", "iberdrola", "airbus"
 )
 
 
@@ -31,8 +35,8 @@ class JobScorer:
         normalized = re.sub(r"\s+", " ", title.lower()).strip()
         return "product manager" in normalized and not any(x in normalized for x in ("head", "director", "lead", "vp", "chief", "principal"))
 
-    def deterministic_score(self, title: str, location: str, description: str) -> tuple[int, list[str]]:
-        haystack = f"{title}\n{location}\n{description}".lower()
+    def deterministic_score(self, title: str, location: str, description: str, company: str = "") -> tuple[int, list[str]]:
+        haystack = f"{title}\n{location}\n{description}\n{company}".lower()
         score = 0
         reasons = []
 
@@ -65,13 +69,19 @@ class JobScorer:
             score = -10
             reasons.append("Pure Product Manager title without leadership scope (-10)")
 
+        employer_reject = [employer for employer in EXCLUDED_EMPLOYERS if employer in haystack]
+        if employer_reject:
+            score = -10
+            reasons.append("Excluded employer detected: " + ", ".join(dict.fromkeys(employer_reject)) + " (-10)")
+
         return max(-10, min(10, score)), reasons
 
     def score(self, job: dict) -> tuple[int, str]:
         title = job.get("title", "")
         location = job.get("location", "")
         description = job.get("description", "")
-        score, reasons = self.deterministic_score(title, location, description)
+        employer = job.get("employer", "")
+        score, reasons = self.deterministic_score(title, location, description, job.get("company", ""))
 
         llm_reasoning = ""
         prompt = f"""You assess job suitability. Return strict JSON only with keys "rationale" and "decision_notes".
