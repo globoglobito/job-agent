@@ -101,3 +101,7 @@ The pipeline applies deterministic scoring: title +3, leadership scope +3, Madri
 - SQLite database: `/data/jobs.db`
 - Tailored Markdown: `/output/*.md`
 - HTML digest: `/output/daily-digest.html`
+
+## CV and exclusions
+
+Place the CV PDF at `data/Bruno_Cervantes_CV.pdf`. The pipeline extracts PDF text directly. Replace it with a revised CV and push/rebuild the image as needed. Industries hard-rejected by the pipeline are insurance, banking, and consultancy/consulting roles.
