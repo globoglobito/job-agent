@@ -1,0 +1,22 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Job Agent: Run daily pipeline",
+      "type": "shell",
+      "command": "${workspaceFolder}\\.venv\\Scripts\\python.exe",
+      "args": ["-m", "job_agent"],
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "env": {
+          "PYTHONPATH": "${workspaceFolder}\\src",
+          "OLLAMA_HOST": "http://host.docker.internal:11434",
+          "OLLAMA_MODEL": "qwen2.5:14b",
+          "JOB_DB_PATH": "${workspaceFolder}\\data\\jobs.db",
+          "OUTPUT_DIR": "${workspaceFolder}\\output"
+        }
+      },
+      "problemMatcher": []
+    }
+  ]
+}
