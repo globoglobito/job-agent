@@ -31,7 +31,7 @@ spec:
                 - name: URLS_CSV_PATH
                   value: /app/data/urls.csv
                 - name: PROFILE_PATH
-                  value: /app/data/Bruno_Cervantes_CV.pdf
+                  value: /app/data/profile.md
                 - name: OLLAMA_HOST
                   value: http://host.docker.internal:11434
                 - name: OLLAMA_MODEL
