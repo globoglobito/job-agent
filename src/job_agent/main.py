@@ -19,7 +19,7 @@ def is_target_scope(job: dict) -> bool:
     location = str(job.get("location") or "").lower()
     leadership = any(term in title for term in ("head of", "director", "lead", "manager", "vp", "chief"))
     target_location = any(term in location for term in ("madrid", "spain", "remote", "europe", "emea"))
-    return leadership and (target_location or not location.strip())
+    return leadership and target_location
 
 
 def split_watchlist(value: str | None) -> list[str]:
