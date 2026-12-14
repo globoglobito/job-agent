@@ -1,0 +1,52 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: job-agent-daily
+  namespace: job-agent
+spec:
+  schedule: "0 8 * * *"
+  timeZone: "Europe/Madrid"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      template:
+        spec:
+          restartPolicy: OnFailure
+          hostAliases:
+            - ip: "172.31.32.1"
+              hostnames:
+                - "host.docker.internal"
+          containers:
+            - name: job-agent
+              image: ghcr.io/globoglobito/job-agent:latest
+              imagePullPolicy: Always
+              env:
+                - name: JOB_DB_PATH
+                  value: /data/jobs.db
+                - name: OUTPUT_DIR
+                  value: /output
+                - name: URLS_CSV_PATH
+                  value: /app/data/urls.csv
+                - name: PROFILE_PATH
+                  value: /app/data/profile.md
+                - name: OLLAMA_HOST
+                  value: http://host.docker.internal:11434
+                - name: OLLAMA_MODEL
+                  value: qwen2.5:14b
+              envFrom:
+                - secretRef:
+                    name: job-agent-watchlists
+                    optional: true
+              volumeMounts:
+                - name: job-agent-storage
+                  mountPath: /data
+                - name: job-agent-storage
+                  mountPath: /output
+                  subPath: output
+          volumes:
+            - name: job-agent-storage
+              persistentVolumeClaim:
+                claimName: job-agent-data
