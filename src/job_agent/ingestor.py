@@ -135,3 +135,10 @@ class ATSIngestor:
                     except Exception as exc:
                         logger.exception("Failed to store manual job %s: %s", url, exc)
         return inserted
+
+    def ingest_company_watchlist(self, csv_path: str | Path) -> list[dict]:
+        path = Path(csv_path)
+        if not path.exists():
+            return []
+        with path.open("r", encoding="utf-8-sig", newline="") as handle:
+            return [row for row in csv.DictReader(handle) if (row.get("slug") or "").strip()]
