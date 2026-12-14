@@ -46,6 +46,20 @@ async def ingest(db: Database, urls_csv: str) -> int:
     return total
 
 
+def read_cv_text(cv_path: str) -> str:
+    path = Path(cv_path)
+    if not path.exists():
+        return "CV profile not provided."
+    if path.suffix.lower() == ".pdf":
+        try:
+            from pypdf import PdfReader
+            return "\n\n".join(page.extract_text() or "" for page in PdfReader(str(path)).pages)
+        except Exception as exc:
+            logger.warning("Could not extract CV PDF %s: %s", path, exc)
+            return "CV PDF could not be extracted."
+    return path.read_text(encoding="utf-8")
+
+
 def run_once(db_path: str, urls_csv: str, cv_path: str, output_dir: str,
              ollama_host: str, ollama_model: str) -> None:
     db = Database(db_path)
@@ -55,8 +69,7 @@ def run_once(db_path: str, urls_csv: str, cv_path: str, output_dir: str,
     inserted = asyncio.run(ingest(db, urls_csv))
     logger.info("Ingestion complete: %d new jobs", inserted)
 
-    cv_file = Path(cv_path)
-    cv_text = cv_file.read_text(encoding="utf-8") if cv_file.exists() else "CV profile not provided."
+    cv_text = read_cv_text(cv_path)
     scorer = JobScorer(ollama_host, ollama_model, cv_text)
     tailor = DocumentTailor(ollama_host, ollama_model, cv_text, output_dir)
 
@@ -84,7 +97,7 @@ def cli() -> None:
     parser = argparse.ArgumentParser(description="Daily management job ingestion and scoring pipeline")
     parser.add_argument("--db", default=os.getenv("JOB_DB_PATH", "/data/jobs.db"))
     parser.add_argument("--urls", default=os.getenv("URLS_CSV_PATH", "/app/data/urls.csv"))
-    parser.add_argument("--cv", default=os.getenv("PROFILE_PATH", "/app/data/profile.md"))
+    parser.add_argument("--cv", default=os.getenv("PROFILE_PATH", "/app/data/Bruno_Cervantes_CV.pdf"))
     parser.add_argument("--output", default=os.getenv("OUTPUT_DIR", "/output"))
     parser.add_argument("--ollama-host", default=os.getenv("OLLAMA_HOST", "http://host.docker.internal:11434"))
     parser.add_argument("--ollama-model", default=os.getenv("OLLAMA_MODEL", "qwen2.5:14b"))
